@@ -423,7 +423,7 @@
         "serialNumber": "Serial Number Must be 6-9 Numbers",
         "required": "Field is Required",
         "invalidIban": "IBAN must be 24 characters: SA followed by 22 digits",
-        "password": "Password must contains lowercase & uppercase characters with at least one number and one special character",
+        "password": "Password must be at least 8 characters and contain lowercase & uppercase characters with at least one number and one special character",
         "confirmPassword": "Confirm Password not matching password",
         "name": "Name must be > 8 characters",
         "email": "Email must be valid",
@@ -506,7 +506,8 @@
         "2": "Closed"
     },
     "httpErrors": {
-        "401": "Your session has expired. Please log in again."
+        "401": "Your session has expired. Please log in again.",
+        "priceMismatch": "The price has changed since this quotation was issued. Please go back to the offers and refresh the quotation."
     },
     "customRequestErrors": {
         "wrongPassword": "Old password is not correct",

@@ -6,12 +6,13 @@
   }
 }
 @else if (section) {
-    <a
-      href="javascript:void(0)"
+    <button
+      type="button"
+      class="section-link"
       (click)="scrollToSection()"
       [class]="classes">
       <ng-container *ngTemplateOutlet="content"></ng-container>
-    </a>
+    </button>
   }  
 @else {
     <a [routerLink]="[path]" [routerLinkActive]="activeClasses" class="btn" [class]="classes">

@@ -6,4 +6,5 @@ export const environment = {
     apiUrl: API,
     hyperpayShopperUrl: 'https://staging.mml.example/payment-status/',
     hyperpayUrl: 'https://eu-test.oppwa.com/v1/paymentWidgets.js?checkoutId=',
+    allowSandboxGateway: true,
   };

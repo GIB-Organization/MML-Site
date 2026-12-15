@@ -5,4 +5,5 @@ export const environment = {
     apiUrl: API,
     hyperpayShopperUrl: 'http://localhost:4200/payment-status/',
     hyperpayUrl: 'https://eu-test.oppwa.com/v1/paymentWidgets.js?checkoutId=',
+    allowSandboxGateway: true,
   };

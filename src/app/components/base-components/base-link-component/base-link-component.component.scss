@@ -1,0 +1,11 @@
+// VULN-065: the in-page "section" link is a button (no javascript: href); it is reset to look like the link it replaced
+.section-link {
+  background: none;
+  border: 0;
+  padding: 0;
+  margin: 0;
+  font: inherit;
+  color: inherit;
+  text-align: inherit;
+  cursor: pointer;
+}

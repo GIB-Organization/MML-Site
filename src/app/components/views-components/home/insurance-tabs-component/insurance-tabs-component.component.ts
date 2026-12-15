@@ -3,6 +3,7 @@ import { ChangeDetectionStrategy, ChangeDetectorRef, Component, inject, OnInit }
 import { TranslateModule } from '@ngx-translate/core';
 import { SettingsQuery } from '../../../../store/settings/settings.query';
 import { SettingsApiService } from '../../../../services/api/settingsApi/settings-api.service';
+import { toSafeExternalUrl } from '../../../../core/utils/safeUrl';
 import { IGeneralSettings } from '../../../../models/settings.interface';
 
 @Component({
@@ -64,9 +65,16 @@ export class InsuranceTabsComponentComponent implements OnInit  {
     }
 
   openTab(tab: {url?: string}): void {
-    if (tab.url) {
-      window.location.href = tab.url;
+    // VULN-065: the address comes from the server; navigate only to a vetted http(s)/mailto/tel address
+    const safe = toSafeExternalUrl(tab.url);
+    if (safe) {
+      this.navigate(safe);
     }
+  }
+
+  /** Separate method so that a spec can observe the navigation. */
+  protected navigate(url: string): void {
+    window.location.href = url;
   }
 
   getGeneralSettings(){

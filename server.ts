@@ -5,7 +5,7 @@ import { fileURLToPath } from 'node:url';
 import { dirname, join, resolve } from 'node:path';
 import bootstrap from './src/main.server';
 import { environment } from './src/environments/environment';
-import { buildHostPolicy, describeHostPolicy, normaliseHost, parseTrustProxyHops, securityMiddleware } from './server-security';
+import { buildCsp, buildHostPolicy, describeHostPolicy, errorHandler, normaliseHost, parseCspMode, parseTrustProxyHops, securityMiddleware } from './server-security';
 
 // The public host names of the site. SSR_ALLOWED_HOSTS (comma separated) replaces this list, for example on staging.
 const defaultHosts = ((): string[] => {
@@ -37,7 +37,13 @@ export function app(): express.Express {
   server.set('views', browserDistFolder);
 
   // fixed security headers on every response, and a Host header that is not ours is refused before anything is rendered or served
-  server.use(securityMiddleware(hostPolicy));
+  // CSP_MODE=enforce enforces the Content-Security-Policy; by default it is sent as Content-Security-Policy-Report-Only (NEW-006)
+  const cspMode = parseCspMode(process.env['CSP_MODE']);
+  console.log(`Content-Security-Policy mode: ${cspMode}`);
+  server.use(securityMiddleware(hostPolicy, {
+    csp: buildCsp({ apiUrl: environment.apiUrl, hyperpayUrl: environment.hyperpayUrl }),
+    cspMode,
+  }));
 
   // Example Express Rest API endpoints
   // server.get('/api/**', (req, res) => { });
@@ -63,6 +69,9 @@ export function app(): express.Express {
       .then((html) => res.send(html))
       .catch((err) => next(err));
   });
+
+  // render errors: no stack trace to the caller, details in the server log only (NEW-006)
+  server.use(errorHandler());
 
   return server;
 }

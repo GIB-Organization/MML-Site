@@ -7,7 +7,10 @@ import { environment as staging } from './environment.staging';
 describe('assertEnvironment', () => {
   const live = 'https://mml.itarm-insurance.com/api/v1';
   const local = 'https://localhost:7117/api/v1';
-  const make = (production: boolean, url: string) => ({ production, apiUrl: url });
+  const sandboxUrl = 'https://eu-test.oppwa.com/v1/paymentWidgets.js?checkoutId=';
+  const liveGateway = 'https://eu-prod.oppwa.com/v1/paymentWidgets.js?checkoutId=';
+  const make = (production: boolean, url: string, hyperpayUrl: string = sandboxUrl, allowSandboxGateway: boolean | null = true) =>
+    ({ production, apiUrl: url, hyperpayUrl, allowSandboxGateway: allowSandboxGateway ?? undefined });
 
   it('T069-01 refuses a non-production build that points at the production API', () => {
     expect(() => assertEnvironment(make(false, live))).toThrow();
@@ -37,5 +40,29 @@ describe('assertEnvironment', () => {
   it('T069-05 the staging file is not production and is not the production API', () => {
     expect(staging.production).toBeFalse();
     expect(() => assertEnvironment(staging)).not.toThrow();
+  });
+
+  it('NEW-002 refuses a production build on the sandbox gateway without the explicit flag', () => {
+    expect(() => assertEnvironment(make(true, live, sandboxUrl, null))).toThrow();
+    expect(() => assertEnvironment(make(true, live, sandboxUrl, false))).toThrow();
+  });
+
+  it('NEW-002 refuses the flag when the gateway URL is not a sandbox URL (inconsistent)', () => {
+    expect(() => assertEnvironment(make(true, live, liveGateway, true))).toThrow();
+  });
+
+  it('NEW-002 accepts sandbox + flag, and live gateway without the flag', () => {
+    expect(() => assertEnvironment(make(true, live, sandboxUrl, true))).not.toThrow();
+    expect(() => assertEnvironment(make(true, live, liveGateway, null))).not.toThrow();
+  });
+
+  it('NEW-002 refuses a production build without hyperpayUrl', () => {
+    expect(() => assertEnvironment({ production: true, apiUrl: live })).toThrow();
+  });
+
+  it('NEW-002 the environment files carry the explicit flag', () => {
+    expect(production.allowSandboxGateway).toBeTrue();
+    expect(development.allowSandboxGateway).toBeTrue();
+    expect(staging.allowSandboxGateway).toBeTrue();
   });
 });

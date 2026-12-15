@@ -1,6 +1,6 @@
 import { PaymentStoreQuery } from '../../../store/paymentStore/payment-store.query';
 import { InsuranceInquireStoreQueryService } from './../../../store/insuranceInquireStore/insurance-inquire-store.query';
-import { ChangeDetectionStrategy, Component, DestroyRef, computed, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, ChangeDetectorRef, Component, DestroyRef, computed, inject, signal } from '@angular/core';
 import { TranslateModule } from '@ngx-translate/core';
 import { BaseLabelComponentComponent } from '../../../components/base-components/base-label-component/base-label-component.component';
 import { BaseImageComponentComponent } from '../../../components/base-components/base-image-component/base-image-component.component';
@@ -12,7 +12,7 @@ import { TitleBoxComponentComponent } from '../../../components/views-components
 import { EPaymentsTypes, ERoutes } from '../../../core/enums';
 import { PaymentStoreService } from '../../../store/paymentStore/payment-store.service';
 import { ICheckoutDataFormGroup, ICreateCheckoutDTO } from '../../../models/checkout.interface';
-import { toSignal } from '@angular/core/rxjs-interop';
+import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { VALIDATORS } from '../../../core/validations/global.validators';
 import { InputNumberModule } from 'primeng/inputnumber';
@@ -32,6 +32,7 @@ import { IMmpOffer, IMmpQuoteContext } from '../../../models/mmpOffer.interface'
 })
 export class OrderSummaryComponent {
   ref = inject(DestroyRef);
+  private cdr = inject(ChangeDetectorRef);
   settingsQuery = inject(SettingsQuery);
   authStoreQuery = inject(AuthStoreQuery);
   fb = inject(FormBuilder);
@@ -53,6 +54,29 @@ export class OrderSummaryComponent {
     paymentMethod: this.fb.nonNullable.control(EPaymentsTypes.visa),
     termsConditions: this.fb.nonNullable.control(true, [Validators.requiredTrue]),
   });
+
+  constructor() {
+    // the profile can arrive after this screen is built: fill only the fields the customer has not touched
+    this.authStoreQuery.select(state => state.authData).pipe(takeUntilDestroyed(this.ref)).subscribe(() => this.applyProfile());
+  }
+
+  private applyProfile() {
+    const values: Record<'bankName' | 'iban' | 'phoneNumber' | 'email', string> = {
+      bankName: this.authStoreQuery.bankName,
+      iban: this.authStoreQuery.iban,
+      phoneNumber: this.authStoreQuery.phoneNumber,
+      email: this.authStoreQuery.email,
+    };
+    let changed = false;
+    (Object.keys(values) as (keyof typeof values)[]).forEach(key => {
+      const control = this.form.controls[key];
+      if (control.dirty || control.touched || !values[key] || control.value === values[key]) return;
+      control.setValue(values[key]);
+      control.markAsPristine();
+      changed = true;
+    });
+    if (changed) { this.form.updateValueAndValidity(); this.cdr.markForCheck(); }
+  }
 
   get ERoutes() { return ERoutes; }
 
